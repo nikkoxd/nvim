@@ -103,6 +103,30 @@ vim.diagnostic.config({
 -- clear search highlights with <Esc>
 map("n", "<Esc>", "<cmd>nohlsearch<CR>")
 
+-- <C-CR> in insert mode continues the list on the next line
+-- (handles "-", "*", "+" bullets, "- [ ]" checkboxes, and "1." numbering)
+local function continue_list()
+  local line = vim.api.nvim_get_current_line()
+  -- autoindent (on by default) carries the line's indent to the new line
+  local bullet, rest = line:match("^%s*([-*+])%s+(.*)$")
+  local prefix
+  if bullet then
+    local checkbox = rest:match("^%[.%]%s") and "[ ] " or ""
+    prefix = bullet .. " " .. checkbox
+    rest = rest:gsub("^%[.%]%s+", "")
+  else
+    local num
+    num, rest = line:match("^%s*(%d+)[%.%)]%s+(.*)$")
+    if num then
+      local sep = line:match("^%s*%d+([%.%)])") or "."
+      prefix = tostring(tonumber(num) + 1) .. sep .. " "
+    end
+  end
+  if not prefix or rest == "" then
+    return "<CR>"
+  end
+  return "<End><CR>" .. prefix
+end
 map("i", "<C-CR>", continue_list, { expr = true, desc = "Continue list" })
 map("n", "<leader>fs", "<cmd>write<CR>")
 map("v", "<leader>x", ":lua<CR>", { desc = "Execute selected lines" })
