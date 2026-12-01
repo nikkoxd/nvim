@@ -60,25 +60,14 @@ vim.opt.shiftwidth = 2
 vim.opt.expandtab = true
 vim.opt.textwidth = 80
 
--- must cover the same characters as langmapper's layouts, or punctuation
--- mappings won't be translated back in normal mode
-local function escape(str)
-  return vim.fn.escape(str, [[;,."|\]])
-end
-
--- vim.o (not vim.opt) so the escaped commas/semicolons are parsed by vim itself
-vim.o.langmap = vim.fn.join({
-  escape([[ËЙЦУКЕНГШЩЗХЪ/ФЫВАПРОЛДЖЭЯЧСМИТЬБЮ,]]) .. ";" .. escape([[~QWERTYUIOP{}|ASDFGHJKL:"ZXCVBNM<>?]]),
-  escape([[ёйцукенгшщзхъфывапролджэячсмитьбю.]]) .. ";" .. escape([[`qwertyuiop[]asdfghjkl;'zxcvbnm,./]]),
-}, ",")
+vim.o.langmap = ""
 
 vim.pack.add({ "https://github.com/Wansmer/langmapper.nvim" }, { confirm = false })
 
 -- vim.pack loads plugins synchronously, so setting up right after `add`
--- replaces lazy.nvim's `lazy = false, priority = 1`. hack_keymap then wraps
--- all later vim.keymap.set / nvim_set_keymap calls with auto-translation.
+-- replaces lazy.nvim's `lazy = false, priority = 1`.
 require("langmapper").setup({
-  hack_keymap = true,
+  hack_keymap = false,
   layouts = {
     ru = {
       -- must match the layout name reported by `niri msg keyboard-layouts`
@@ -97,6 +86,8 @@ require("langmapper").setup({
   },
 })
 
+local map = require("langmapper").map
+
 vim.diagnostic.config({
   signs = {
     text = {
@@ -110,22 +101,42 @@ vim.diagnostic.config({
 })
 
 -- clear search highlights with <Esc>
-vim.keymap.set("n", "<Esc>", "<cmd>nohlsearch<CR>")
-vim.keymap.set("n", "<leader>fs", "<cmd>write<CR>")
-vim.keymap.set("v", "<leader>x", ":lua<CR>", { desc = "Execute selected lines" })
+map("n", "<Esc>", "<cmd>nohlsearch<CR>")
 
-vim.keymap.set("n", "<leader>bp", "<cmd>bprevious<cr>")
-vim.keymap.set("n", "<leader>bn", "<cmd>bnext<cr>")
-vim.keymap.set("n", "<leader>bk", "<cmd>bd<cr>")
+map("i", "<C-CR>", continue_list, { expr = true, desc = "Continue list" })
+map("n", "<leader>fs", "<cmd>write<CR>")
+map("v", "<leader>x", ":lua<CR>", { desc = "Execute selected lines" })
 
-vim.keymap.set("n", "<leader>w", "<C-w>")
-vim.keymap.set("n", "<C-h>", "<C-w>h")
-vim.keymap.set("n", "<C-j>", "<C-w>j")
-vim.keymap.set("n", "<C-k>", "<C-w>k")
-vim.keymap.set("n", "<C-l>", "<C-w>l")
+map("n", "<leader>bp", "<cmd>bprevious<cr>")
+map("n", "<leader>bn", "<cmd>bnext<cr>")
+map("n", "<leader>bk", "<cmd>bd<cr>")
 
-vim.pack.add({ "https://github.com/slugbyte/lackluster.nvim" }, { confirm = false })
-vim.cmd.colorscheme("lackluster")
+map("n", "<leader>w", "<C-w>")
+map("n", "<C-h>", "<C-w>h")
+map("n", "<C-j>", "<C-w>j")
+map("n", "<C-k>", "<C-w>k")
+map("n", "<C-l>", "<C-w>l")
+
+vim.pack.add({ "https://github.com/metalelf0/black-metal-theme-neovim" }, { confirm = false })
+
+local transparent = false
+local config = vim.fn.expand("~/.config/ghostty/config")
+
+if vim.fn.filereadable(config) == 1 then
+  for _, line in ipairs(vim.fn.readfile(config)) do
+    local opacity = line:match("^%s*background%-opacity%s*=%s*([%d%.]+)%s*$")
+    if opacity then
+      transparent = tonumber(opacity) < 1
+    end
+  end
+end
+
+require("black-metal").setup({
+  transparent = transparent,
+  trve = true,
+})
+require("black-metal").load()
+-- vim.cmd.colorscheme("lackluster")
 
 -- INFO: formatting and syntax highlighting
 vim.pack.add({ "https://github.com/nvim-treesitter/nvim-treesitter" }, { confirm = false })
@@ -210,10 +221,10 @@ for server, config in pairs(lsp_servers) do
 
     -- only create the keymaps if the server attaches successfully
     on_attach = function(_, bufnr)
-      vim.keymap.set("n", "grd", vim.lsp.buf.definition,
+      map("n", "grd", vim.lsp.buf.definition,
         { buffer = bufnr, desc = "vim.lsp.buf.definition()", })
 
-      vim.keymap.set("n", "grf", vim.lsp.buf.format,
+      map("n", "grf", vim.lsp.buf.format,
         { buffer = bufnr, desc = "vim.lsp.buf.format()", })
     end,
   })
@@ -233,47 +244,48 @@ require("snacks").setup({
   words = { enabled = true },
 })
 
-vim.keymap.set("n", "<leader><leader>", function() Snacks.picker.files() end, { desc = "Project files" })
-vim.keymap.set("n", "<leader>fp", function() Snacks.picker.files() end, { desc = "Project files" })
-vim.keymap.set("n", "<leader>fr", function() Snacks.picker.recent() end, { desc = "Recent files" })
-vim.keymap.set("n", "<leader>/", function() Snacks.picker.grep() end, { desc = "Grep" })
-vim.keymap.set("n", "<leader>bf", function() Snacks.picker.buffers() end, { desc = "Buffers" })
-vim.keymap.set("n", "<leader>pf", function() Snacks.picker.projects() end, { desc = "Projects" })
-vim.keymap.set("n", "<leader>nf", function() Snacks.picker.files({ cwd = "~/Notes/typst", exclude = { "*.pdf" } }) end, { desc = "Notes" })
+map("n", "<leader><leader>", function() Snacks.picker.files() end, { desc = "Project files" })
+map("n", "<leader>ff", function() Snacks.picker.files() end, { desc = "Project files" })
+map("n", "<leader>fp", function() Snacks.picker.files() end, { desc = "Project files" })
+map("n", "<leader>fr", function() Snacks.picker.recent() end, { desc = "Recent files" })
+map("n", "<leader>/", function() Snacks.picker.grep() end, { desc = "Grep" })
+map("n", "<leader>bf", function() Snacks.picker.buffers() end, { desc = "Buffers" })
+map("n", "<leader>pf", function() Snacks.picker.projects() end, { desc = "Projects" })
+map("n", "<leader>nf", function() Snacks.picker.files({ cwd = "~/Notes/typst", exclude = { "*.pdf" } }) end, { desc = "Notes" })
 
-vim.keymap.set("n", "<leader>gb", function() Snacks.picker.git_branches() end, { desc = "Git Branches" })
-vim.keymap.set("n", "<leader>gl", function() Snacks.picker.git_log() end, { desc = "Git Log" })
-vim.keymap.set("n", "<leader>gL", function() Snacks.picker.git_log_line() end, { desc = "Git Log Line" })
-vim.keymap.set("n", "<leader>gs", function() Snacks.picker.git_status() end, { desc = "Git Status" })
-vim.keymap.set("n", "<leader>gS", function() Snacks.picker.git_stash() end, { desc = "Git Stash" })
-vim.keymap.set("n", "<leader>gd", function() Snacks.picker.git_diff() end, { desc = "Git Diff (Hunks)" })
-vim.keymap.set("n", "<leader>gf", function() Snacks.picker.git_log_file() end, { desc = "Git Log File" })
+map("n", "<leader>gb", function() Snacks.picker.git_branches() end, { desc = "Git Branches" })
+map("n", "<leader>gl", function() Snacks.picker.git_log() end, { desc = "Git Log" })
+map("n", "<leader>gL", function() Snacks.picker.git_log_line() end, { desc = "Git Log Line" })
+map("n", "<leader>gs", function() Snacks.picker.git_status() end, { desc = "Git Status" })
+map("n", "<leader>gS", function() Snacks.picker.git_stash() end, { desc = "Git Stash" })
+map("n", "<leader>gd", function() Snacks.picker.git_diff() end, { desc = "Git Diff (Hunks)" })
+map("n", "<leader>gf", function() Snacks.picker.git_log_file() end, { desc = "Git Log File" })
 
-vim.keymap.set("n", "<leader>th", function() Snacks.picker.colorschemes() end, { desc = "Colorschemes" })
-vim.keymap.set("n", "<leader>hl", function() Snacks.picker.highlights() end, { desc = "Highlights" })
-vim.keymap.set("n", "<leader>vk", function() Snacks.picker.keymaps() end, { desc = "Vim keymaps" })
-vim.keymap.set("n", "<leader>vh", function() Snacks.picker.help() end, { desc = "Vim help" })
-vim.keymap.set("n", "<leader>vm", function() Snacks.picker.help({ layout = { preview = "main" } }) end, { desc = "Manpages" })
+map("n", "<leader>th", function() Snacks.picker.colorschemes() end, { desc = "Colorschemes" })
+map("n", "<leader>hl", function() Snacks.picker.highlights() end, { desc = "Highlights" })
+map("n", "<leader>vk", function() Snacks.picker.keymaps() end, { desc = "Vim keymaps" })
+map("n", "<leader>vh", function() Snacks.picker.help() end, { desc = "Vim help" })
+map("n", "<leader>vm", function() Snacks.picker.help({ layout = { preview = "main" } }) end, { desc = "Manpages" })
 
-vim.keymap.set("n", "<leader>z", function() Snacks.zen() end, { desc = "Toggle zen mode" })
-vim.keymap.set("n", "<leader>gB", function() Snacks.gitbrowse() end, { desc = "Open tracked file on web" })
-vim.keymap.set("n", "<leader>ot", function() Snacks.terminal() end, { desc = "Terminal" })
-vim.keymap.set({ "n", "t" }, "]]", function() Snacks.words.jump(vim.v.count1) end, { desc = "Next reference" })
-vim.keymap.set({ "n", "t" }, "[[", function() Snacks.words.jump(-vim.v.count1) end, { desc = "Prev reference" })
+map("n", "<leader>z", function() Snacks.zen() end, { desc = "Toggle zen mode" })
+map("n", "<leader>gB", function() Snacks.gitbrowse() end, { desc = "Open tracked file on web" })
+map("n", "<leader>ot", function() Snacks.terminal() end, { desc = "Terminal" })
+map({ "n", "t" }, "]]", function() Snacks.words.jump(vim.v.count1) end, { desc = "Next reference" })
+map({ "n", "t" }, "[[", function() Snacks.words.jump(-vim.v.count1) end, { desc = "Prev reference" })
 
 -- INFO: Git
 vim.pack.add({ "https://github.com/sindrets/diffview.nvim" }, { confirm = false })
 vim.pack.add({ "https://github.com/m00qek/baleia.nvim" }, { confirm = false })
 vim.pack.add({ "https://github.com/neogitorg/neogit" }, { confirm = false })
 
-vim.keymap.set("n", "<leader>gg", "<cmd>Neogit<cr>", { desc = "Terminal" })
+map("n", "<leader>gg", "<cmd>Neogit<cr>", { desc = "Terminal" })
 
 -- INFO: file manager
 vim.pack.add({ "https://github.com/stevearc/oil.nvim" }, { confirm = false })
 
 require("oil").setup({})
 
-vim.keymap.set("n", "-", "<CMD>Oil<CR>", { desc = "Open parent directory" })
+map("n", "-", "<CMD>Oil<CR>", { desc = "Open parent directory" })
 
 -- INFO: keybinding helper
 vim.pack.add({ "https://github.com/folke/which-key.nvim" }, { confirm = false })
@@ -285,7 +297,7 @@ vim.pack.add({ "https://github.com/chomosuke/typst-preview.nvim" }, { confirm = 
 
 require("typst-preview").setup({})
 
-vim.keymap.set("n", "<leader>tp", "<cmd>TypstPreviewToggle<cr>", { desc = "Typst Preview" })
+map("n", "<leader>tp", "<cmd>TypstPreviewToggle<cr>", { desc = "Typst Preview" })
 
 -- INFO: surround
 vim.pack.add({ "https://github.com/tpope/vim-surround" }, { confirm = false })
