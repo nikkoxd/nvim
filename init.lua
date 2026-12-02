@@ -143,23 +143,53 @@ map("n", "<C-l>", "<C-w>l")
 
 vim.pack.add({ "https://github.com/metalelf0/black-metal-theme-neovim" }, { confirm = false })
 
-local transparent = false
-local config = vim.fn.expand("~/.config/ghostty/config")
+local ghostty_config = vim.fn.expand("~/.config/ghostty/config")
+local transparent
 
-if vim.fn.filereadable(config) == 1 then
-  for _, line in ipairs(vim.fn.readfile(config)) do
-    local opacity = line:match("^%s*background%-opacity%s*=%s*([%d%.]+)%s*$")
-    if opacity then
-      transparent = tonumber(opacity) < 1
+local function load_theme()
+  local next_transparent = false
+
+  if vim.fn.filereadable(ghostty_config) == 1 then
+    for _, line in ipairs(vim.fn.readfile(ghostty_config)) do
+      local opacity = line:match("^%s*background%-opacity%s*=%s*([%d%.]+)%s*$")
+      if opacity then
+        next_transparent = tonumber(opacity) < 1
+      end
     end
   end
+
+  if next_transparent == transparent then return end
+  transparent = next_transparent
+
+  require("black-metal").setup({
+    transparent = transparent,
+    trve = true,
+  })
+  require("black-metal").load()
 end
 
-require("black-metal").setup({
-  transparent = transparent,
-  trve = true,
+load_theme()
+
+local theme_update_pending = false
+local ghostty_watcher = vim.uv.new_fs_event()
+if ghostty_watcher ~= nil then
+  ghostty_watcher:start(vim.fs.dirname(ghostty_config), {}, function(_, filename)
+    if filename ~= vim.fs.basename(ghostty_config) then return end
+
+    vim.schedule(function()
+      if theme_update_pending then return end
+      theme_update_pending = true
+      vim.defer_fn(function()
+        theme_update_pending = false
+        load_theme()
+      end, 100)
+    end)
+  end)
+end
+
+vim.api.nvim_create_autocmd("VimLeavePre", {
+  callback = function() return ghostty_watcher and ghostty_watcher:close() end,
 })
-require("black-metal").load()
 -- vim.cmd.colorscheme("lackluster")
 
 -- INFO: formatting and syntax highlighting
