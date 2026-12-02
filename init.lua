@@ -190,7 +190,18 @@ end
 vim.api.nvim_create_autocmd("VimLeavePre", {
   callback = function() return ghostty_watcher and ghostty_watcher:close() end,
 })
--- vim.cmd.colorscheme("lackluster")
+
+vim.pack.add({
+    'https://github.com/nvim-tree/nvim-web-devicons',
+    'https://github.com/nvim-lualine/lualine.nvim'
+}, { confirm = false })
+
+require("lualine").setup({
+  options = {
+    component_separators = {},
+    section_separators = {},
+  },
+})
 
 -- INFO: formatting and syntax highlighting
 vim.pack.add({ "https://github.com/nvim-treesitter/nvim-treesitter" }, { confirm = false })
